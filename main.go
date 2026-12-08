@@ -229,7 +229,7 @@ func call(r ctl.Request) (ctl.Response, error) {
 	case "panel.update":
 		return refuse("updating is switched off in the demo")
 	case "mail.status":
-		recs := mail.Records("example.com", "mail.example.com", "mail", "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy3demoKEYdemoKEYdemoKEYdemoKEYdemoKEY")
+		recs := mail.Records("example.com", "mail.example.com", "mail", "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy3demoKEYdemoKEYdemoKEYdemoKEYdemoKEY", "203.0.113.10")
 		return answer(m{"on": true, "host": "mail.example.com", "installed": true, "services": m{"postfix": true, "dovecot": true, "opendkim": true},
 			"ports": []int{25, 465, 587, 993}, "cert": m{"mode": "letsencrypt", "days": 74, "issuer": "Let's Encrypt (E7)", "covers": true},
 			"webmail":   m{"on": true, "installed": true, "active": true, "port": 2612, "url": ""},
@@ -426,7 +426,6 @@ func main() {
 		}
 	}()
 
-	web.Version = "1.2.4"
 	srv := &web.Server{
 		HostOS:  "Ubuntu 24.04.3 LTS",
 		Mon:     mon,
