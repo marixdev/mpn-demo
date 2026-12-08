@@ -21,8 +21,8 @@ cd mpn-demo
 To show a newer panel, move the submodule and rebuild:
 
 ```sh
-git -C mini-panel fetch --tags && git -C mini-panel checkout v1.2.2
-./build.sh && git commit -am "demo: mini-panel v1.2.2"
+git -C mini-panel fetch --tags && git -C mini-panel checkout v1.3.3
+./build.sh && git commit -am "demo: mini-panel v1.3.3"
 ```
 
 The pages call root-helper operations by name (`site.list`, `firewall.add`...). A new page in mini-panel that uses an
