@@ -17,7 +17,7 @@ cat > overlay.json <<EOF
 }}
 EOF
 cd mini-panel
-version=$(git describe --tags --exact-match HEAD)
+version=$(git describe --tags --always HEAD)
 version=${version#v}
 CGO_ENABLED=0 GOOS=linux GOARCH="${GOARCH:-amd64}" go build -trimpath -ldflags "-s -w -X mpn/internal/web.Version=$version" -overlay ../overlay.json -o ../mpn-demo ./cmd/mpn-demo
 echo "built ./mpn-demo (Mini Panel v$version)"
