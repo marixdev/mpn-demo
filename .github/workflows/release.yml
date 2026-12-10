@@ -1,0 +1,89 @@
+name: Release static demo binaries
+
+on:
+  push:
+    branches: ['release/v*']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: mini-panel/go.mod
+          cache-dependency-path: mini-panel/go.sum
+      - name: Resolve version
+        id: release
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#release/}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git -C mini-panel describe --tags --exact-match)" = "$tag"
+          if git rev-parse --verify --quiet "refs/tags/${tag}^{commit}" >/dev/null; then
+            test "$(git rev-parse "refs/tags/${tag}^{commit}")" = "$GITHUB_SHA"
+          fi
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+      - name: Build and package static Linux executables
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          for arch in amd64 arm64; do
+            GOARCH="$arch" sh build.sh
+            go version -m ./mpn-demo > "$RUNNER_TEMP/demo-build-info"
+            grep -Fq "GOARCH=$arch" "$RUNNER_TEMP/demo-build-info"
+            grep -Fq 'CGO_ENABLED=0' "$RUNNER_TEMP/demo-build-info"
+            readelf -l ./mpn-demo > "$RUNNER_TEMP/demo-elf"
+            if grep -q 'INTERP' "$RUNNER_TEMP/demo-elf"; then
+              echo "Unexpected dynamic loader for $arch" >&2
+              exit 1
+            fi
+            tar -czf "release/mpn-demo-$RELEASE_TAG-linux-$arch.tar.gz" mpn-demo
+          done
+          (
+            cd release
+            sha256sum -- *.tar.gz > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+      - name: Smoke-test packaged amd64 demo
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          tar -xzf "release/mpn-demo-$RELEASE_TAG-linux-amd64.tar.gz" -C "$work"
+          "$work/mpn-demo" -listen 127.0.0.1:18790 -host localhost -secure=false > "$work/demo.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+          for attempt in {1..15}; do
+            if curl -fsS --max-time 3 http://127.0.0.1:18790/login -o "$work/login.html" 2>/dev/null &&
+              grep -Fq "$RELEASE_TAG" "$work/login.html"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Demo did not serve a login page for $RELEASE_TAG" >&2
+          exit 1
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" \
+            --title "Mini Panel Demo $RELEASE_TAG" \
+            --notes "Static Linux builds of the public Mini Panel demo for amd64 and arm64. Verify the archive with SHA256SUMS before replacing the mpn-demo executable." \
+            release/*.tar.gz release/SHA256SUMS
