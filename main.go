@@ -110,6 +110,10 @@ func serviceItems() []services.Item {
 		{Key: "dovecot", Label: "Dovecot", Group: services.GroupService, Installed: true, Unit: "dovecot.service", State: "active", Active: true, Actions: []string{"start", "stop", "restart", "reload"}, Link: "/email"},
 		{Key: "opendkim", Label: "OpenDKIM", Group: services.GroupService, Installed: true, Unit: "opendkim.service", State: "active", Active: true, Actions: []string{"start", "stop", "restart"}, Link: "/email"},
 	}
+	items = append(items,
+		services.Item{Key: services.Redis, Label: "Redis", Group: services.GroupCache, Installed: true},
+		services.Item{Key: services.Memcached, Label: "Memcached", Group: services.GroupCache, Installable: true},
+	)
 	for i := len(site.PHPVersions) - 1; i >= 0; i-- {
 		v := site.PHPVersions[i]
 		it := services.Item{Key: services.PHPKey(v), Label: "PHP-FPM " + v, Group: services.GroupPHP}
@@ -229,7 +233,7 @@ func call(r ctl.Request) (ctl.Response, error) {
 	case "panel.update":
 		return refuse("updating is switched off in the demo")
 	case "mail.status":
-		recs := mail.Records("example.com", "mail.example.com", "mail", "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy3demoKEYdemoKEYdemoKEYdemoKEYdemoKEY")
+		recs := mail.Records("example.com", "mail.example.com", "mail", "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy3demoKEYdemoKEYdemoKEYdemoKEYdemoKEY", "203.0.113.10")
 		return answer(m{"on": true, "host": "mail.example.com", "installed": true, "services": m{"postfix": true, "dovecot": true, "opendkim": true},
 			"ports": []int{25, 465, 587, 993}, "cert": m{"mode": "letsencrypt", "days": 74, "issuer": "Let's Encrypt (E7)", "covers": true},
 			"webmail":   m{"on": true, "installed": true, "active": true, "port": 2612, "url": ""},
@@ -426,7 +430,7 @@ func main() {
 		}
 	}()
 
-	web.Version = "1.2.4"
+	web.Version = "1.3.5"
 	srv := &web.Server{
 		HostOS:  "Ubuntu 24.04.3 LTS",
 		Mon:     mon,

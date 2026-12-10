@@ -15,14 +15,14 @@ The public demo at https://demo.mpanel.biz. It runs the real Mini Panel web inte
 ```sh
 git clone --recurse-submodules git@github.com:marixdev/mpn-demo.git
 cd mpn-demo
-./build.sh            # ./mpn-demo for linux/amd64; GOARCH=arm64 ./build.sh for ARM
+sh build.sh          # ./mpn-demo for linux/amd64; GOARCH=arm64 sh build.sh for ARM
 ```
 
 To show a newer panel, move the submodule and rebuild:
 
 ```sh
 git -C mini-panel fetch --tags && git -C mini-panel checkout v1.2.2
-./build.sh && git commit -am "demo: mini-panel v1.2.2"
+sh build.sh && git commit -am "demo: mini-panel v1.2.2"
 ```
 
 The pages call root-helper operations by name (`site.list`, `firewall.add`...). A new page in mini-panel that uses an
@@ -40,4 +40,4 @@ The demo runs on bay.onl (161.248.146.69) behind the panel's own nginx:
 The service runs as a throw-away user (`DynamicUser`), with the system read-only and 256 MB of memory at most.
 
 Try it locally: `go run` is not possible because of the overlay, so build for your own system
-(`GOOS=windows ./build.sh` on Windows) and run `./mpn-demo -listen 127.0.0.1:8790 -host localhost -secure=false`.
+(`GOOS=windows sh build.sh` on Windows) and run `./mpn-demo -listen 127.0.0.1:8790 -host localhost -secure=false`.
