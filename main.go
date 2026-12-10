@@ -111,6 +111,7 @@ func serviceItems() []services.Item {
 		{Key: "opendkim", Label: "OpenDKIM", Group: services.GroupService, Installed: true, Unit: "opendkim.service", State: "active", Active: true, Actions: []string{"start", "stop", "restart"}, Link: "/email"},
 	}
 	items = append(items,
+		services.Item{Key: services.Postgres, Label: "PostgreSQL", Group: services.GroupDatabase, Installable: true, Series: []string{"18", "17"}, DefaultSeries: "18"},
 		services.Item{Key: services.Redis, Label: "Redis", Group: services.GroupCache, Installed: true},
 		services.Item{Key: services.Memcached, Label: "Memcached", Group: services.GroupCache, Installable: true},
 	)
@@ -141,6 +142,25 @@ func call(r ctl.Request) (ctl.Response, error) {
 	defer mu.Unlock()
 	now := time.Now()
 	switch r.Op {
+	case "audit.list":
+		entries := []m{
+			{"id": 3, "at": now.Add(-12 * time.Minute).Unix(), "ip": "203.0.113.10", "site": "shop", "op": "backup.create", "kind": "backup", "ok": true},
+			{"id": 2, "at": now.Add(-45 * time.Minute).Unix(), "ip": "203.0.113.10", "site": "api", "op": "site.apply", "kind": "site", "ok": true},
+			{"id": 1, "at": now.Add(-2 * time.Hour).Unix(), "ip": "203.0.113.10", "site": "shop", "op": "site.ssl", "kind": "ssl", "ok": true},
+		}
+		rows := make([]m, 0, len(entries))
+		for _, row := range entries {
+			if (r.Site == "" || row["site"] == r.Site) && (r.AuditIP == "" || row["ip"] == r.AuditIP) && (r.AuditKind == "" || row["kind"] == r.AuditKind) {
+				rows = append(rows, row)
+			}
+		}
+		return answer(m{"entries": rows, "total": len(rows)})
+	case "notify.status":
+		return answer(m{})
+	case "scan.status":
+		return answer(m{"installed": false, "on": false, "sites": []m{}})
+	case "site.bglist":
+		return answer([]m{})
 	case "site.list":
 		return answer(sites)
 	case "site.info":
