@@ -450,7 +450,7 @@ func main() {
 		}
 	}()
 
-	web.Version = "1.3.5"
+	web.Version = "1.3.6"
 	srv := &web.Server{
 		HostOS:  "Ubuntu 24.04.3 LTS",
 		Mon:     mon,
