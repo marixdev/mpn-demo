@@ -35,6 +35,9 @@ const (
 	resetEvery = time.Hour
 )
 
+// Set from the exact Mini Panel submodule tag by build.sh.
+var demoVersion = "dev"
+
 type m = map[string]any
 
 var (
@@ -171,7 +174,7 @@ func call(r ctl.Request) (ctl.Response, error) {
 		vals, set := phpValues()
 		info := m{"name": s["name"], "kind": s["kind"], "user": s["user"], "hostnames": s["hostnames"], "root": s["root"], "root_sub": "", "root_outside": false,
 			"tls": s["tls"], "running": true, "run_detail": "php8.4-fpm", "disk_bytes": 184_320_000, "last_backup": stamp(0),
-			"installed_php": []string{"8.3", "8.4"}, "installed_node": []string{"20", "22"}, "installed_python": []string{"3.11", "3.12"}, "nginx": "1.28.3"}
+			"installed_php": []string{"8.3", "8.4"}, "installed_node": []string{"20", "22"}, "installed_python": []string{"3.11", "3.12"}, "nginx": "1.30.9"}
 		if e, ok := s["cert_expiry"]; ok {
 			info["cert_expiry"] = e
 		}
@@ -237,7 +240,7 @@ func call(r ctl.Request) (ctl.Response, error) {
 		}
 		return done(r.Op)
 	case "security.status":
-		return answer(m{"waf_mode": "detect", "waf_installed": true, "crs_version": "4.10.0", "f2b_on": true, "f2b_installed": true, "f2b_active": true,
+		return answer(m{"waf_mode": "detect", "waf_installed": true, "crs_version": "4.25.2", "f2b_on": true, "f2b_installed": true, "f2b_active": true,
 			"ignore": []string{"127.0.0.1/8", "203.0.113.10"},
 			"jails": []m{
 				{"name": "sshd", "failed": 2, "total_failed": 148, "banned": 1, "total_banned": 9, "ips": []string{"198.51.100.23"}},
@@ -450,7 +453,7 @@ func main() {
 		}
 	}()
 
-	web.Version = "1.3.5"
+	web.Version = demoVersion
 	srv := &web.Server{
 		HostOS:  "Ubuntu 24.04.3 LTS",
 		Mon:     mon,
